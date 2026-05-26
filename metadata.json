@@ -1,0 +1,5 @@
+{
+  "name": "Entre Fuegos Restaurant Comanda",
+  "description": "A web application for customers of Entre Fuegos Restaurant in Arequipa, Peru, to view the menu, place orders directly from their table, track their order status, and request the bill.",
+  "requestFramePermissions": []
+}

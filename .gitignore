@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Backups y archivos grandes
+*.tar.gz
+*.zip
+backup/
+

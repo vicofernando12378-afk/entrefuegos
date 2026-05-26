@@ -1,0 +1,57 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Reglas para Entre Fuegos Restaurant ---
+    // Abierto para desarrollo. TODO: Asegurar en el futuro.
+    match /menuItems/{item} {
+      allow read, write: if true;
+    }
+    match /orders/{order} {
+      allow read, write: if true;
+    }
+
+    // --- Helpers Globales para el entorno polla2026_ ---
+    function isSignedIn() { return request.auth != null; }
+    function getUserData() { return get(/databases/$(database)/documents/polla2026_users/$(request.auth.uid)).data; }
+    function isAdmin() { return isSignedIn() && getUserData().role == 'admin'; }
+    function isActive() { return isSignedIn() && getUserData().status == 'active'; }
+    function isOwner(userId) { return request.auth.uid == userId; }
+
+    // --- Colecciones Aisladas (Prefijo polla2026_) ---
+    // Usuarios
+    match /polla2026_users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(userId) &&
+                      request.resource.data.role == 'participant' &&
+                      request.resource.data.status == 'inactive' &&
+                      request.resource.data.totalPoints == 0;
+      allow update: if isAdmin() || (isOwner(userId) &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']));
+    }
+
+    // Partidos
+    match /polla2026_matches/{matchId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Predicciones
+    match /polla2026_predictions/{predictionId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update: if isActive() &&
+                             request.resource.data.userId == request.auth.uid &&
+                             (isAdmin() || (
+                               duration.value(get(/databases/$(database)/documents/polla2026_matches/$(string(request.resource.data.matchId))).data.fecha_hora - request.time, 'm') >= 10
+                             ));
+      allow delete: if false;
+    }
+
+    // Configuración
+    match /polla2026_config/global {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
